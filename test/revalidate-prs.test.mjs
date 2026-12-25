@@ -9,7 +9,11 @@ import { join, resolve } from 'node:path';
 import yaml from 'js-yaml';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const workflow = (name) => yaml.load(readFileSync(join(ROOT, '.github/workflows', name), 'utf8'));
+const workflow = (name) => {
+  const active = join(ROOT, '.github/workflows', name);
+  const quarantined = join(ROOT, '.github/disabled-workflows', name);
+  return yaml.load(readFileSync(existsSync(active) ? active : quarantined, 'utf8'));
+};
 const hasBash = spawnSync('bash', ['-c', 'date -d @0 +%s'], { encoding: 'utf8' }).status === 0;
 
 // ── rerun-validate.sh against a fake `gh` ───────────────────────────────
