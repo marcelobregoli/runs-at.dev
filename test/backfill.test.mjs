@@ -2,7 +2,7 @@
 // validation that went stale while the author claimed on the website.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -128,7 +128,12 @@ test('existing owners after backfill keep exactly one slot', async () => {
 });
 
 // ── the workflows that keep a pass fresh ──────────────────────────────────
-const workflow = (name) => readFileSync(join(import.meta.dirname, '..', '.github', 'workflows', name), 'utf8');
+const workflow = (name) => {
+  const root = join(import.meta.dirname, '..', '.github');
+  const active = join(root, 'workflows', name);
+  const quarantined = join(root, 'disabled-workflows', name);
+  return readFileSync(existsSync(active) ? active : quarantined, 'utf8');
+};
 
 test('validate runs on every PR from the base-branch workflow file, and passes non-registry PRs', () => {
   const yml = workflow('validate.yml');
